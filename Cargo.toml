@@ -1,0 +1,34 @@
+[package]
+name = "pr0quant"
+version = "0.1.0"
+edition = "2021"
+description = "Audit and remediate post-quantum key exchange on SSH servers"
+license = "MIT"
+
+[dependencies]
+anyhow = "1"
+askama = "0.16"
+async-trait = "0.1"
+chrono = { version = "0.4", features = ["serde"] }
+clap = { version = "4.6", features = ["derive", "env"] }
+crossterm = "0.29"
+dirs = "6"
+glob = "0.3"
+ratatui = "0.30"
+rusqlite = { version = "0.43.0", features = ["bundled"] }
+russh = "0.65"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+shell-escape = "0.1"
+tokio = { version = "1", features = ["full"] }
+toml = "0.9"
+tracing = "0.1"
+tracing-appender = "0.2"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+
+[dev-dependencies]
+tempfile = "3"
+
+[profile.release]
+strip = true
+lto = "thin"

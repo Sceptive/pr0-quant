@@ -1,0 +1,17 @@
+# pr0quant --targets targets.toml
+# Secrets are read from the environment variables named here, never from this file.
+
+[[target]]
+alias = "web1"
+host = "10.0.0.5"
+port = 22
+user = "admin"
+identity_files = ["/ssh/id_ed25519"]
+
+[[target]]
+alias = "db1"
+host = "db.internal"
+port = 2222
+user = "ops"
+password_env = "DB1_PASSWORD"          # login password (also used for sudo unless sudo_password_env is set)
+sudo_password_env = "DB1_SUDO_PASSWORD"

@@ -1,0 +1,224 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>pr0-quant · PQ compliance report</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@300;400;600&display=swap">
+<style>
+/* Lightweight Carbon Design System theming: White theme (light) and Gray 100 theme (dark) tokens. */
+:root {
+  --cds-background: #ffffff; --cds-layer-01: #f4f4f4; --cds-layer-hover: #e8e8e8; --cds-layer-accent: #e0e0e0;
+  --cds-border-subtle: #e0e0e0; --cds-border-strong: #8d8d8d;
+  --cds-text-primary: #161616; --cds-text-secondary: #525252; --cds-text-helper: #6f6f6f;
+  --cds-link: #0f62fe; --cds-focus: #0f62fe; --cds-field: #f4f4f4;
+  --cds-success: #24a148; --cds-warning: #f1c21b; --cds-error: #da1e28; --cds-info: #0043ce;
+  --tag-green-bg: #defbe6; --tag-green: #0e6027; --tag-red-bg: #ffd7d9; --tag-red: #a2191f;
+  --tag-yellow-bg: #fcf4d6; --tag-yellow: #684e00; --tag-gray-bg: #e0e0e0; --tag-gray: #393939;
+  --shell-bg: #161616; --shell-text: #f4f4f4; --shell-border: #393939; --shell-accent: #42be65;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --cds-background: #161616; --cds-layer-01: #262626; --cds-layer-hover: #333333; --cds-layer-accent: #393939;
+    --cds-border-subtle: #393939; --cds-border-strong: #6f6f6f;
+    --cds-text-primary: #f4f4f4; --cds-text-secondary: #c6c6c6; --cds-text-helper: #a8a8a8;
+    --cds-link: #78a9ff; --cds-focus: #ffffff; --cds-field: #262626;
+    --cds-success: #42be65; --cds-warning: #f1c21b; --cds-error: #fa4d56; --cds-info: #4589ff;
+    --tag-green-bg: #044317; --tag-green: #a7f0ba; --tag-red-bg: #750e13; --tag-red: #ffd7d9;
+    --tag-yellow-bg: #483700; --tag-yellow: #fddc69; --tag-gray-bg: #525252; --tag-gray: #e0e0e0;
+    --shell-bg: #161616; --shell-border: #393939;
+  }
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--cds-background); color: var(--cds-text-primary);
+  font: 400 14px/20px "IBM Plex Sans", "Helvetica Neue", Arial, system-ui, sans-serif; letter-spacing: .16px;
+}
+code, pre, .mono { font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; letter-spacing: .32px; }
+
+/* UI shell header */
+.shell { position: sticky; top: 0; z-index: 10; height: 48px; display: flex; align-items: center; gap: 16px;
+  padding: 0 16px; background: var(--shell-bg); color: var(--shell-text); border-bottom: 1px solid var(--shell-border); }
+.logo { font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 16px; font-weight: 600;
+  letter-spacing: 0; color: var(--shell-text); text-decoration: none; white-space: nowrap; display: flex; align-items: center; }
+.logo .prompt { color: var(--shell-accent); margin-right: 8px; }
+.logo .cursor { display: inline-block; width: .6em; height: 1.1em; margin-left: 3px; background: var(--shell-accent); animation: blink 1.1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .logo .cursor { animation: none; } }
+.shell .divider { width: 1px; height: 24px; background: var(--shell-border); }
+.shell .product { color: #c6c6c6; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+main { max-width: 1200px; margin: 0 auto; padding: 32px 16px 64px; }
+h1 { font-size: 32px; line-height: 40px; font-weight: 300; margin: 0 0 8px; letter-spacing: 0; }
+h2 { font-size: 20px; line-height: 28px; font-weight: 400; margin: 32px 0 16px; letter-spacing: 0; }
+h3 { font-size: 14px; line-height: 18px; font-weight: 600; margin: 24px 0 8px; }
+.meta { color: var(--cds-text-secondary); font-size: 12px; line-height: 16px; letter-spacing: .32px; margin-bottom: 32px; }
+.meta b { color: var(--cds-text-primary); font-weight: 600; }
+
+/* Tiles */
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 1px; background: var(--cds-border-subtle);
+  border: 1px solid var(--cds-border-subtle); margin-bottom: 32px; }
+.tile { background: var(--cds-layer-01); padding: 16px; border-top: 3px solid transparent; }
+.tile .n { font-size: 42px; line-height: 50px; font-weight: 300; font-variant-numeric: tabular-nums; }
+.tile .l { color: var(--cds-text-secondary); font-size: 12px; line-height: 16px; letter-spacing: .32px; }
+.tile.ok { border-top-color: var(--cds-success); } .tile.warn { border-top-color: var(--cds-warning); }
+.tile.fail { border-top-color: var(--cds-error); } .tile.unknown { border-top-color: var(--cds-border-strong); }
+
+/* Inline notification (info) */
+.notice { display: flex; gap: 12px; background: var(--cds-layer-01); border-left: 3px solid var(--cds-info); padding: 14px 16px;
+  margin-bottom: 32px; color: var(--cds-text-primary); }
+.notice svg { flex: none; margin-top: 2px; fill: var(--cds-info); }
+.notice p { margin: 0; }
+
+/* Data table: fixed layout so it always fits; long values wrap */
+.table { width: 100%; border-collapse: collapse; table-layout: fixed; background: var(--cds-layer-01); }
+.table th { background: var(--cds-layer-accent); color: var(--cds-text-primary); font-weight: 600; text-align: left;
+  padding: 14px 16px; line-height: 20px; }
+.table td { padding: 14px 16px; border-top: 1px solid var(--cds-border-subtle); vertical-align: top; color: var(--cds-text-secondary);
+  overflow-wrap: anywhere; word-break: break-word; }
+.table td.strong { color: var(--cds-text-primary); font-weight: 600; }
+.table tbody tr:hover td { background: var(--cds-layer-hover); color: var(--cds-text-primary); }
+.table code { white-space: normal; overflow-wrap: anywhere; }
+.summary col.c-target { width: 13%; } .summary col.c-addr { width: 19%; } .summary col.c-sshd { width: 12%; }
+.summary col.c-verdict { width: 14%; } .summary col.c-pq { width: 18%; } .summary col.c-rem { width: 24%; }
+.actions col.c-step { width: 22%; } .actions col.c-res { width: 14%; }
+
+/* Small screens: rows become stacked records */
+@media (max-width: 760px) {
+  .table, .table tbody, .table tr, .table td { display: block; width: 100%; }
+  .table thead, .table colgroup { display: none; }
+  .table tr { border-top: 1px solid var(--cds-border-subtle); padding: 8px 0; }
+  .table td { border: 0; padding: 4px 16px; display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 8px; }
+  .table td::before { content: attr(data-label); color: var(--cds-text-helper); font-size: 12px; letter-spacing: .32px; }
+}
+
+/* Tags (in tables they may wrap, e.g. "NON-COMPLIANT → COMPLIANT") */
+.table .tag { white-space: normal; padding-top: 2px; padding-bottom: 2px; }
+.tag { display: inline-flex; align-items: center; min-height: 24px; padding: 0 8px; border-radius: 12px; font-size: 12px;
+  line-height: 16px; letter-spacing: .32px; white-space: nowrap; font-weight: 400; vertical-align: middle; }
+.tag.ok { background: var(--tag-green-bg); color: var(--tag-green); } .tag.fail { background: var(--tag-red-bg); color: var(--tag-red); }
+.tag.warn { background: var(--tag-yellow-bg); color: var(--tag-yellow); }
+.tag.unknown, .tag.info { background: var(--tag-gray-bg); color: var(--tag-gray); }
+
+/* Accordion */
+.accordion { border-bottom: 1px solid var(--cds-border-subtle); }
+.accordion details { border-top: 1px solid var(--cds-border-subtle); }
+.accordion summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  min-height: 48px; padding: 10px 16px 10px 44px; position: relative; }
+.accordion summary::-webkit-details-marker { display: none; }
+.accordion summary::before { content: ""; position: absolute; left: 18px; top: 50%; width: 7px; height: 7px; margin-top: -5px;
+  border-right: 1.5px solid var(--cds-text-primary); border-bottom: 1.5px solid var(--cds-text-primary); transform: rotate(-45deg);
+  transition: transform 110ms cubic-bezier(.2,0,.38,.9); }
+.accordion details[open] > summary::before { transform: rotate(45deg); margin-top: -7px; }
+.accordion summary:hover { background: var(--cds-layer-hover); }
+.accordion summary:focus-visible { outline: 2px solid var(--cds-focus); outline-offset: -2px; }
+.accordion summary .alias { font-weight: 600; }
+.accordion summary .addr { color: var(--cds-text-secondary); overflow-wrap: anywhere; }
+.accordion .content { padding: 8px 16px 24px 44px; }
+
+dl { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 8px 24px; margin: 8px 0 0; }
+dt { color: var(--cds-text-helper); font-size: 12px; line-height: 20px; letter-spacing: .32px; }
+dd { margin: 0; overflow-wrap: anywhere; }
+@media (max-width: 560px) { dl { grid-template-columns: minmax(0, 1fr); gap: 0; } dd { margin-bottom: 8px; } .accordion .content, .accordion summary { padding-left: 16px; } .accordion summary::before { display: none; } }
+
+ul.findings { list-style: none; padding: 0; margin: 0; background: var(--cds-layer-01); }
+ul.findings li { padding: 12px 16px; border-top: 1px solid var(--cds-border-subtle); display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 12px; }
+ul.findings li:first-child { border-top: 0; }
+ul.findings .t { font-weight: 600; } ul.findings .d { color: var(--cds-text-secondary); overflow-wrap: anywhere; }
+pre { background: var(--cds-field); border-left: 2px solid var(--cds-border-strong); padding: 8px 12px; margin: 0 0 4px;
+  white-space: pre-wrap; overflow-wrap: anywhere; color: var(--cds-text-primary); }
+.table pre { background: var(--cds-background); }
+.muted { color: var(--cds-text-secondary); }
+a { color: var(--cds-link); }
+</style>
+</head>
+<body>
+<header class="shell">
+  <span class="logo" aria-label="pr0-quant"><span class="prompt">&gt;_</span>pr0-quant<span class="cursor" aria-hidden="true"></span></span>
+  <span class="divider" aria-hidden="true"></span>
+  <span class="product">SSH &amp; HTTPS post-quantum compliance</span>
+</header>
+<main>
+<h1>Post-quantum compliance report</h1>
+<div class="meta">Generated {{ generated }} · pr0quant {{ version }} · policy <b>{{ policy }}</b>{% if dry_run %} · <b>dry run (no changes made)</b>{% endif %}</div>
+
+<div class="tiles">
+  <div class="tile"><div class="n">{{ total }}</div><div class="l">Targets</div></div>
+  <div class="tile ok"><div class="n">{{ compliant }}</div><div class="l">Compliant</div></div>
+  <div class="tile warn"><div class="n">{{ partial }}</div><div class="l">Partial</div></div>
+  <div class="tile fail"><div class="n">{{ noncompliant }}</div><div class="l">Non-compliant</div></div>
+  <div class="tile unknown"><div class="n">{{ unknown }}</div><div class="l">Unknown / error</div></div>
+</div>
+
+<div class="notice" role="note">
+  <svg width="16" height="16" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2a14 14 0 1 0 14 14A14 14 0 0 0 16 2Zm0 6a1.5 1.5 0 1 1-1.5 1.5A1.5 1.5 0 0 1 16 8Zm4 16.13h-8v-2.26h2.87v-5.74H13v-2.26h4.13v8h2.87Z"/></svg>
+  <p><b>What is checked.</b> In SSH, the quantum-vulnerable asymmetric step that matters for recorded traffic is the
+  <b>key exchange</b>. Compliant SSH servers offer a hybrid post-quantum KEX: <code>mlkem768x25519-sha256</code>
+  (OpenSSH ≥ 9.9) or <code>sntrup761x25519-sha512</code> (OpenSSH ≥ 8.5). Compliant HTTPS services accept a hybrid TLS 1.3 group:
+  <code>X25519MLKEM768</code>, <code>SecP256r1MLKEM768</code> or <code>SecP384r1MLKEM1024</code>. KEX keys are ephemeral, so nothing has to be generated.
+  Host key signatures only need to resist forgery at connection time; where the server's OpenSSH build offers a post-quantum
+  signature type (e.g. <code>ssh-mldsa44-ed25519</code>), pr0quant reuses or creates such a host key.</p>
+</div>
+
+<h2>Targets</h2>
+<table class="table summary">
+<colgroup><col class="c-target"><col class="c-addr"><col class="c-sshd"><col class="c-verdict"><col class="c-pq"><col class="c-rem"></colgroup>
+<thead><tr><th>Target</th><th>Address</th><th>Server</th><th>Verdict</th><th>PQ key exchange</th><th>Remediation</th></tr></thead>
+<tbody>
+{% for r in rows %}
+<tr>
+  <td class="strong" data-label="Target">{{ r.alias }} <span class="tag info">{{ r.kind }}</span></td>
+  <td data-label="Address"><code>{{ r.addr }}</code></td>
+  <td data-label="Server">{{ r.version }}</td>
+  <td data-label="Verdict"><span><span class="tag {{ r.verdict_class }}">{{ r.verdict }}</span></span></td>
+  <td data-label="PQ KEX"><code>{{ r.pq }}</code></td>
+  <td data-label="Remediation">{{ r.remediation }}</td>
+</tr>
+{% endfor %}
+</tbody>
+</table>
+
+<h2>Details</h2>
+<div class="accordion">
+{% for r in rows %}
+<details>
+<summary><span class="alias">{{ r.alias }}</span> <span class="tag info">{{ r.kind }}</span> <span class="tag {{ r.verdict_class }}">{{ r.verdict }}</span> <span class="addr mono">{{ r.addr }}</span></summary>
+<div class="content">
+<dl>
+  <dt>Source</dt><dd>{{ r.source }}</dd>
+  <dt>OS</dt><dd>{{ r.os }}</dd>
+  <dt>{% if r.kind == "https" %}TLS{% else %}SSHD{% endif %}</dt><dd>{{ r.version }}</dd>
+  <dt>{{ r.kex_label }}</dt><dd><code>{{ r.kex_before }}</code></dd>
+  {% if !r.kex_after.is_empty() %}<dt>KEX after</dt><dd><code>{{ r.kex_after }}</code></dd>{% endif %}
+  <dt>{{ r.keys_label }}</dt><dd><code>{{ r.hostkeys }}</code></dd>
+  <dt>Remediation</dt><dd>{{ r.remediation }}</dd>
+  {% if !r.error.is_empty() %}<dt>Error</dt><dd>{{ r.error }}</dd>{% endif %}
+</dl>
+<h3>Findings</h3>
+<ul class="findings">
+{% for (sev, title, detail) in r.findings %}
+  <li><span><span class="tag {% if sev == "fail" %}fail{% else if sev == "warn" %}warn{% else %}info{% endif %}">{{ sev }}</span></span><span><span class="t">{{ title }}</span><br><span class="d">{{ detail }}</span></span></li>
+{% endfor %}
+</ul>
+{% if !r.actions.is_empty() %}
+<h3>Actions</h3>
+<table class="table actions">
+<colgroup><col class="c-step"><col class="c-res"><col></colgroup>
+<thead><tr><th>Step</th><th>Result</th><th>Command / output</th></tr></thead>
+<tbody>
+{% for (step, result, cmd, out) in r.actions %}
+<tr><td class="strong" data-label="Step">{{ step }}</td><td data-label="Result">{{ result }}</td><td data-label="Command"><div><pre>{{ cmd }}</pre>{% if !out.is_empty() %}<pre>{{ out }}</pre>{% endif %}</div></td></tr>
+{% endfor %}
+</tbody>
+</table>
+{% endif %}
+</div>
+</details>
+{% endfor %}
+</div>
+</main>
+</body>
+</html>
