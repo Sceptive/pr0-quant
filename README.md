@@ -114,6 +114,48 @@ Reports are written to `/out`: `pr0quant-report-<timestamp>.json` and a self-con
 
 > On Linux hosts the container runs as uid 1000. If your `~/.ssh` belongs to another uid, add `--user "$(id -u):$(id -g)"` so the keys are readable.
 
+### Prebuilt image (GitHub Actions)
+
+[`.github/workflows/container.yml`](.github/workflows/container.yml) builds the image on GitHub:
+
+| Event | What happens |
+|---|---|
+| Pull request | `cargo test`, then the image is built for `linux/amd64` and `linux/arm64` and smoke-tested. Nothing is published. |
+| Push to `main` | Same, then published as `ghcr.io/<owner>/pr0quant:main`, `:latest` and `:sha-<commit>` |
+| Tag `v1.2.3` | Published as `:1.2.3`, `:1.2`, `:1` and `:latest` |
+| Manual run | Actions tab, *container image*, *Run workflow* |
+
+Each architecture is built natively on GitHub's x86 and Arm runners, then combined into one multi-arch image. Changes to only Markdown or `docs/` don't trigger a build.
+
+```sh
+docker pull ghcr.io/<owner>/pr0quant:latest
+docker run --rm -it -v ~/.ssh:/ssh:ro -v "$PWD/out:/out" ghcr.io/<owner>/pr0quant
+```
+
+The image is private at first, like any new GHCR package. To let others pull it, make it public under the repository's *Packages* settings.
+
+### Release binaries and packages
+
+Pushing a tag `v<version>` (it must match `version` in `Cargo.toml`) runs [`.github/workflows/release.yml`](.github/workflows/release.yml). It publishes a GitHub Release with:
+
+| Asset | For |
+|---|---|
+| `pr0quant-<v>-linux-x86_64.tar.gz`, `-linux-aarch64.tar.gz` | any Linux distro: static (musl) binaries with no runtime dependencies |
+| `pr0quant-<v>-macos-universal.tar.gz` | macOS, Apple Silicon and Intel |
+| `pr0quant_<v>-1_amd64.deb`, `_arm64.deb` | Debian, Ubuntu (`apt install ./pr0quant_*.deb`) |
+| `pr0quant-<v>-1.x86_64.rpm`, `.aarch64.rpm` | RHEL, Fedora, Rocky, Alma, openSUSE (`dnf install ./pr0quant-*.rpm`) |
+| `pr0quant_<v>-r1_x86_64.apk`, `_aarch64.apk` | Alpine (`apk add --allow-untrusted ./pr0quant_*.apk`) |
+| `pr0quant-<v>-1-x86_64.pkg.tar.zst`, `-aarch64.pkg.tar.zst` | Arch Linux (`pacman -U ./pr0quant-*.pkg.tar.zst`) |
+| `SHA256SUMS` | checksums of all assets |
+
+The packages install `/usr/bin/pr0quant` plus the README and `targets.example.toml` in `/usr/share/doc/pr0quant`. They recommend the OpenSSH client and `sshpass`, which are needed only for the strict/sntrup fallback and for password logins.
+
+Before publishing, the workflow runs `cargo test`, checks that every binary reports the tagged version, and installs the `.deb`, `.rpm` and `.apk` in clean Debian 12, Rocky 9 and Alpine containers. Tags with a suffix (`v1.0.0-rc1`) become pre-releases. To rebuild an existing tag, run the workflow manually with that tag. The same tag also produces the container image (`ghcr.io/<owner>/pr0quant:<v>`).
+
+```sh
+git tag v0.1.0 && git push origin v0.1.0
+```
+
 ### Local build (without Docker)
 
 ```sh
@@ -319,3 +361,42 @@ On arm64 hosts the Arch targets use `menci/archlinuxarm`, because the official i
 - `Match` blocks in ssh_config are ignored for discovery.
 - FreeBSD 13.x is end-of-life and pkg.freebsd.org no longer has packages for it, so neither the openssh-portable path nor sudo/doas can be installed there. Use root login or upgrade the release.
 - Network devices and non-OpenSSH servers (Dropbear, appliances) can be *checked* but not remediated.
+
+## License
+
+[MIT](LICENSE)
+
+## Consultation and professional services
+
+<a href="https://www.sceptive.com/">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/sceptive/logo-white.png">
+    <img src="docs/sceptive/logo.png" alt="Sceptive" height="41">
+  </picture>
+</a>
+
+pr0quant is developed by [**Sceptive**](https://www.sceptive.com/). Sceptive helps organizations and businesses strengthen cyber resiliency with a global cyberdefense grid, post-quantum cryptography and real-world security expertise.
+
+**Post-quantum cryptography services.** Quantum computers are expected to break widely used public-key algorithms such as RSA and ECC with Shor's algorithm. Data encrypted today can be collected now and decrypted later ("harvest now, decrypt later"). Sceptive's [post-quantum cryptography services](https://www.sceptive.com/services/post-quantum-cryptography/) protect digital assets, applications and infrastructure with cryptography that is secure against both classical and quantum attacks. They cover the whole journey from assessment to implementation, not just generic advice.
+
+| | |
+|---|---|
+| Email | [support@sceptive.com](mailto:support@sceptive.com) |
+| LinkedIn | [linkedin.com/company/sceptive](https://www.linkedin.com/company/sceptive/) |
+| Web | [sceptive.com/services/post-quantum-cryptography](https://www.sceptive.com/services/post-quantum-cryptography/) |
+
+## How we can help?
+
+pr0quant shows where your SSH and HTTPS endpoints stand today. A full post-quantum migration reaches further: PKI and certificates, VPNs, applications, libraries, devices and vendor products. Sceptive can help at every stage:
+
+- **Cryptographic inventory and assessment.** Map where and how cryptography is used across infrastructure and applications (pr0quant scans are a starting point), find quantum-vulnerable algorithms and long-lived secrets, and rank them by risk and data lifetime.
+- **Migration roadmap.** A tailored, phased plan to move to quantum-resistant systems: priorities, dependencies, vendor readiness, budget and milestones, aligned with emerging standards and regulatory timelines (NIST FIPS 203 ML-KEM, FIPS 204 ML-DSA, FIPS 205 SLH-DSA).
+- **Algorithm selection and integration.** Choose hybrid and post-quantum algorithms per use case, and integrate them while handling performance, compatibility and scalability.
+- **Quantum transformation of existing systems.** Make existing products and infrastructure quantum-ready. Buying quantum-ready products alone is not enough: configuration, protocols and integrations have to change too. This includes rolling out PQ key exchange on SSH, TLS and VPN at scale, safely.
+- **Quantum-ready PKI.** Modern encryption infrastructure with **EJBCA**, including **hybrid certificates** that work with both traditional and quantum-resistant algorithms, so you can start testing and deploying early.
+- **Quantum-ready encryption and signing.** Test and adopt hybrid and quantum-ready encryption and signing certificates with solutions built for your environment.
+- **Application migration and developer tooling.** Move Java and C# applications to quantum-resistant algorithms with the **Bouncy Castle** libraries, and automate certificate and key lifecycle management for crypto-agility.
+- **End-to-end implementation support.** From assessment through rollout, verification and ongoing compliance, with continuous checks (such as pr0quant in CI) that keep you from sliding back to classical-only cryptography.
+
+To discuss your post-quantum migration, email [support@sceptive.com](mailto:support@sceptive.com) or reach us on [LinkedIn](https://www.linkedin.com/company/sceptive/).
+

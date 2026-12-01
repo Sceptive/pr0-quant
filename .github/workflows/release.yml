@@ -1,0 +1,190 @@
+# Release builds and packages, published as a GitHub Release.
+#
+# Trigger: push a tag "v<version>" that matches Cargo.toml (e.g. v0.2.0), or run manually for an existing tag.
+#
+# Assets:
+#   pr0quant-<v>-linux-x86_64.tar.gz / -linux-aarch64.tar.gz   static (musl) binaries, run on any distro
+#   pr0quant-<v>-macos-universal.tar.gz                          Apple Silicon + Intel
+#   pr0quant_<v>-1_amd64.deb / _arm64.deb                        Debian, Ubuntu
+#   pr0quant-<v>-1.x86_64.rpm / .aarch64.rpm                     RHEL, Fedora, Rocky, Alma, openSUSE
+#   pr0quant_<v>-r1_x86_64.apk / _aarch64.apk                    Alpine
+#   pr0quant-<v>-1-x86_64.pkg.tar.zst / -aarch64.pkg.tar.zst     Arch Linux
+#   SHA256SUMS
+#
+# The container image for the same tag is built by container.yml.
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing tag to (re)build, e.g. v0.1.0"
+        required: true
+
+permissions:
+  contents: read
+
+env:
+  TAG: ${{ github.event.inputs.tag || github.ref_name }}
+
+jobs:
+  prepare:
+    name: check version
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      prerelease: ${{ steps.v.outputs.prerelease }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+      - id: v
+        name: Tag must match Cargo.toml
+        run: |
+          version="${TAG#v}"
+          cargo_version="$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n1)"
+          if [ "$version" != "$cargo_version" ]; then
+            echo "::error::tag $TAG does not match Cargo.toml version $cargo_version"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          case "$version" in *-*) echo "prerelease=true" ;; *) echo "prerelease=false" ;; esac >> "$GITHUB_OUTPUT"
+
+  test:
+    name: cargo test
+    needs: prepare
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends cmake clang
+      - run: cargo test --locked
+
+  linux:
+    name: linux ${{ matrix.arch }}
+    needs: [prepare, test]
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            pkg_arch: amd64
+            runner: ubuntu-24.04
+          - arch: aarch64
+            pkg_arch: arm64
+            runner: ubuntu-24.04-arm
+    env:
+      VERSION: ${{ needs.prepare.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+
+      - name: Build static binary (musl, in Alpine)
+        run: |
+          docker run --rm -v "$PWD:/src" -w /src rust:1-alpine sh -euc '
+            apk add -q musl-dev cmake clang perl make linux-headers
+            cargo build --release --locked
+            chown -R '"$(id -u):$(id -g)"' target'
+          file target/release/pr0quant | tee /dev/stderr | grep -q 'statically linked'
+          test "$(target/release/pr0quant --version)" = "pr0quant $VERSION"
+
+      - name: Archive
+        run: |
+          name="pr0quant-${VERSION}-linux-${{ matrix.arch }}"
+          mkdir -p "stage/$name" dist
+          cp target/release/pr0quant README.md LICENSE targets.example.toml "stage/$name/"
+          tar -C stage -czf "dist/$name.tar.gz" "$name"
+
+      - name: Packages (deb, rpm, apk, Arch Linux)
+        run: |
+          mkdir -p build && cp target/release/pr0quant build/pr0quant
+          for p in deb rpm apk archlinux; do
+            docker run --rm -v "$PWD:/w" -w /w -u "$(id -u):$(id -g)" \
+              -e VERSION="$VERSION" -e ARCH='${{ matrix.pkg_arch }}' \
+              goreleaser/nfpm:latest package -f packaging/nfpm.yaml -p "$p" -t dist/
+          done
+          ls -l dist
+
+      - name: Install test (deb on Debian 12, rpm on Rocky 9, apk on Alpine)
+        run: |
+          docker run --rm -v "$PWD/dist:/d:ro" debian:12 sh -euc \
+            'apt-get update -qq && apt-get install -y -qq /d/*.deb >/dev/null && pr0quant --version'
+          docker run --rm -v "$PWD/dist:/d:ro" rockylinux:9 sh -euc \
+            'dnf install -y -q /d/*.rpm >/dev/null && pr0quant --version'
+          docker run --rm -v "$PWD/dist:/d:ro" alpine:3 sh -euc \
+            'apk add -q --allow-untrusted /d/*.apk && pr0quant --version'
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist-linux-${{ matrix.arch }}
+          path: dist/*
+          if-no-files-found: error
+
+  macos:
+    name: macos universal
+    needs: [prepare, test]
+    runs-on: macos-latest
+    env:
+      VERSION: ${{ needs.prepare.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+      - name: Build both architectures and merge
+        run: |
+          cargo build --release --locked --target aarch64-apple-darwin
+          cargo build --release --locked --target x86_64-apple-darwin
+          mkdir -p build
+          lipo -create -output build/pr0quant \
+            target/aarch64-apple-darwin/release/pr0quant target/x86_64-apple-darwin/release/pr0quant
+          lipo -info build/pr0quant
+          test "$(build/pr0quant --version)" = "pr0quant $VERSION"
+      - name: Archive
+        run: |
+          name="pr0quant-${VERSION}-macos-universal"
+          mkdir -p "stage/$name" dist
+          cp build/pr0quant README.md LICENSE targets.example.toml "stage/$name/"
+          tar -C stage -czf "dist/$name.tar.gz" "$name"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist-macos
+          path: dist/*
+          if-no-files-found: error
+
+  release:
+    name: publish GitHub Release
+    needs: [prepare, linux, macos]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          pattern: dist-*
+          merge-multiple: true
+      - name: Checksums
+        working-directory: dist
+        run: sha256sum -- * | tee SHA256SUMS
+      - name: Create or update the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" dist/* --clobber
+          else
+            args=(--generate-notes --verify-tag --title "pr0quant $TAG")
+            if [ '${{ needs.prepare.outputs.prerelease }}' = true ]; then args+=(--prerelease); fi
+            gh release create "$TAG" "${args[@]}" dist/*
+          fi

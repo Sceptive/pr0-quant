@@ -72,3 +72,5 @@ Thumbs.db
 *conflicted copy*
 .dropbox
 .dropbox.attr
+/build
+/dist

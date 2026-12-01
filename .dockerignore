@@ -6,3 +6,7 @@ out
 !README.md
 bin
 docs
+.github
+build
+dist
+packaging

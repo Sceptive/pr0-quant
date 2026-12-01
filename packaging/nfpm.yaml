@@ -1,0 +1,61 @@
+# nfpm package definition for pr0quant (.deb, .rpm, .apk, Arch Linux).
+# Used by .github/workflows/release.yml; environment variables:
+#   VERSION  package version without the leading "v" (e.g. 1.2.3)
+#   ARCH     amd64 | arm64 (nfpm maps it to x86_64 / aarch64 for rpm, apk and Arch)
+# The statically linked binary must be staged at build/pr0quant (relative to the repository root).
+#
+# Local test:
+#   mkdir -p build && cp target/release/pr0quant build/
+#   VERSION=0.1.0 ARCH=arm64 nfpm package -f packaging/nfpm.yaml -p deb -t dist/
+name: pr0quant
+arch: ${ARCH}
+platform: linux
+version: ${VERSION}
+version_schema: semver
+release: "1"
+section: net
+priority: optional
+maintainer: "pr0quant maintainers"
+description: |
+  Post-quantum key exchange compliance for SSH and HTTPS.
+  Checks whether SSH servers offer hybrid post-quantum key exchange
+  (mlkem768x25519 / sntrup761x25519) and whether HTTPS services accept hybrid
+  TLS 1.3 groups (X25519MLKEM768), remediates SSH servers over SSH, scans
+  networks for HTTPS services and writes JSON / HTML reports. Terminal UI and
+  headless subcommands.
+vendor: pr0quant
+license: MIT
+
+contents:
+  - src: build/pr0quant
+    dst: /usr/bin/pr0quant
+    file_info:
+      mode: 0755
+  - src: README.md
+    dst: /usr/share/doc/pr0quant/README.md
+    file_info:
+      mode: 0644
+  - src: targets.example.toml
+    dst: /usr/share/doc/pr0quant/targets.example.toml
+    file_info:
+      mode: 0644
+  - src: LICENSE
+    dst: /usr/share/licenses/pr0quant/LICENSE
+    file_info:
+      mode: 0644
+  - src: LICENSE
+    dst: /usr/share/doc/pr0quant/copyright
+    file_info:
+      mode: 0644
+    packager: deb
+
+# The OpenSSH client is the fallback backend for sntrup-only servers; sshpass enables password logins with it.
+overrides:
+  deb:
+    recommends: [openssh-client, sshpass]
+  rpm:
+    recommends: [openssh-clients, sshpass]
+  apk:
+    depends: [openssh-client]
+  archlinux:
+    depends: [openssh]
