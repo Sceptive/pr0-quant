@@ -1,5 +1,7 @@
 # pr0quant
 
+RSA keeps data safe because multiplying two huge prime numbers is easy, while working backward from the product to find them is practically impossible for today's computers. That safety rests on an assumption, not a proof: theory offers no known reason the problem must stay hard even on a classical machine, and on a quantum computer Shor's algorithm already solves it. The elliptic-curve key exchange that protects most SSH and HTTPS sessions today stands on the same kind of ground. Given recent breakthroughs by A.I. in mathematics, cybersecurity and the fields that connect them, we simply encourage you to be sceptical, and to stop relying on that assumption alone.
+
 `pr0quant` checks whether servers and services use **post-quantum key exchange**, fixes SSH servers where it can, and writes a report. It is a Rust binary with a terminal UI and headless subcommands, shipped as a Docker image.
 
 ![pr0quant TUI: SSH and HTTPS targets, details of a remediated SSH server](docs/screenshots/tui-ssh.png)
