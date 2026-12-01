@@ -121,15 +121,15 @@ Reports are written to `/out`: `pr0quant-report-<timestamp>.json` and a self-con
 | Event | What happens |
 |---|---|
 | Pull request | `cargo test`, then the image is built for `linux/amd64` and `linux/arm64` and smoke-tested. Nothing is published. |
-| Push to `main` | Same, then published as `ghcr.io/<owner>/pr0quant:main`, `:latest` and `:sha-<commit>` |
+| Push to `main` | Same, then published as `ghcr.io/sceptive/pr0quant:main`, `:latest` and `:sha-<commit>` |
 | Tag `v1.2.3` | Published as `:1.2.3`, `:1.2`, `:1` and `:latest` |
 | Manual run | Actions tab, *container image*, *Run workflow* |
 
 Each architecture is built natively on GitHub's x86 and Arm runners, then combined into one multi-arch image. Changes to only Markdown or `docs/` don't trigger a build.
 
 ```sh
-docker pull ghcr.io/<owner>/pr0quant:latest
-docker run --rm -it -v ~/.ssh:/ssh:ro -v "$PWD/out:/out" ghcr.io/<owner>/pr0quant
+docker pull ghcr.io/sceptive/pr0quant:latest
+docker run --rm -it -v ~/.ssh:/ssh:ro -v "$PWD/out:/out" ghcr.io/sceptive/pr0quant
 ```
 
 The image is private at first, like any new GHCR package. To let others pull it, make it public under the repository's *Packages* settings.
@@ -150,7 +150,7 @@ Pushing a tag `v<version>` (it must match `version` in `Cargo.toml`) runs [`.git
 
 The packages install `/usr/bin/pr0quant` plus the README and `targets.example.toml` in `/usr/share/doc/pr0quant`. They recommend the OpenSSH client and `sshpass`, which are needed only for the strict/sntrup fallback and for password logins.
 
-Before publishing, the workflow runs `cargo test`, checks that every binary reports the tagged version, and installs the `.deb`, `.rpm` and `.apk` in clean Debian 12, Rocky 9 and Alpine containers. Tags with a suffix (`v1.0.0-rc1`) become pre-releases. To rebuild an existing tag, run the workflow manually with that tag. The same tag also produces the container image (`ghcr.io/<owner>/pr0quant:<v>`).
+Before publishing, the workflow runs `cargo test`, checks that every binary reports the tagged version, and installs the `.deb`, `.rpm` and `.apk` in clean Debian 12, Rocky 9 and Alpine containers. Tags with a suffix (`v1.0.0-rc1`) become pre-releases. To rebuild an existing tag, run the workflow manually with that tag. The same tag also produces the container image (`ghcr.io/sceptive/pr0quant:<v>`).
 
 ```sh
 git tag v0.1.0 && git push origin v0.1.0

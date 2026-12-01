@@ -92,7 +92,12 @@ jobs:
             apk add -q musl-dev cmake clang perl make linux-headers
             cargo build --release --locked
             chown -R '"$(id -u):$(id -g)"' target'
-          file target/release/pr0quant | tee /dev/stderr | grep -q 'statically linked'
+          # x86_64 musl builds are static-pie ("static-pie linked"), aarch64 ones "statically linked";
+          # either way there must be no dynamic loader (no INTERP program header).
+          file target/release/pr0quant | tee /dev/stderr | grep -Eq 'statically linked|static-pie linked'
+          if readelf -l target/release/pr0quant | grep -q INTERP; then
+            echo "::error::binary is dynamically linked"; exit 1
+          fi
           test "$(target/release/pr0quant --version)" = "pr0quant $VERSION"
 
       - name: Archive
